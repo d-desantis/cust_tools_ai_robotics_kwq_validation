@@ -1,0 +1,128 @@
+search_name: ai_robotics
+relevance_definition: >-
+  AI-powered robotics (embodied AI / physical AI): a physically embodied machine
+  (robot arm, mobile/humanoid/legged robot, etc.) that senses and acts on the physical
+  world, where a learned or AI-based component is essential to perception, decision or
+  control. Both tests must hold: (1) embodiment, (2) AI dependence. Exclude software-only
+  agents, RPA, fixed-sequence or purely teleoperated robots, and "robot" used
+  metaphorically (web crawlers, chatbots). Grey zones, to decide when labeling:
+  classical autonomy (SLAM, MPC, motion planning), autonomous vehicles, defence drones.
+  Sources: "AI and robotics" Definitions tab and "AI-powered robotics" Working Definition tab.
+scoring_guide: >-
+  Score each paper 1-5 (leave blank if you have not answered). Ask the two tests from the definition: is there a physical
+  body that senses and acts (embodiment), and is a learned/AI component essential to how it perceives, decides or controls
+  (AI dependence)?
+  **5** = clearly AI-powered robotics: both tests pass and it is central to the paper.
+  **4** = relevant but one test is weaker (e.g. AI is the focus and the robot is an application, or vice versa).
+  **3** = borderline or grey zone (classical autonomy such as SLAM or motion planning, autonomous vehicles, drones, surgical
+  robots with minor AI). Excluded from precision.
+  **2** = mentions robots or AI only in passing; the paper is about something else.
+  **1** = unrelated (e.g. keyword match only, RPA, web crawlers, chatbots, biomedical papers with generic keywords).
+  Scores 4-5 count as relevant and 1-2 as not relevant when precision is computed.
+embedding_topic_definition:   # positive-only anchors, embedded and compared to results (draft, edit freely)
+  - >-
+    Humanoid, legged and mobile robots that use machine learning to perceive their
+    surroundings, plan and control their movement in unstructured real-world environments.
+  - >-
+    Robot arms and manipulators that learn grasping and manipulation skills through
+    reinforcement learning or imitation learning from demonstration.
+  - >-
+    Embodied AI and physical AI: robot foundation models and vision-language-action models
+    that let robots understand instructions and act in the physical world.
+  - >-
+    Autonomous robots whose computer vision, perception and decision-making are driven by
+    deep neural networks, including collaborative robots working alongside people.
+defaults:
+  first_year: 2000
+  last_year: null            # null = no upper bound
+  search_field: text_search  # text_search | full_search | title_abstract | keywords_search
+  max_docs: 500000           # stop before pulling if SOLR reports more hits (override: --max-docs)
+  doc_types: [publication]   # add "patent" once the patents SOLR core is confirmed
+versions:
+  - version: v1
+    # Hybrid per "Publication Search Approach" (A union C, minus exclusions), built from the
+    # draft in the "Dimensions search" tab. Changes vs that draft are listed in notes.
+    kwq: &hybrid_q >-
+      (
+      "embodied AI" OR "embodied artificial intelligence" OR "embodied intelligence"
+      OR "physical AI" OR "robot learning" OR "robotic foundation model"
+      OR "robot foundation model" OR "vision language action" OR "cognitive robotics"
+      OR "robotic vision" OR "AI-powered robot" OR "AI-enabled robot" OR "AI robot"
+      OR "intelligent robot"
+      )
+      OR
+      (
+      (robot* OR humanoid* OR cobot* OR "robotics and autonomous systems")
+      AND
+      ("artificial intelligence" OR "machine learning" OR "deep learning"
+      OR "neural network" OR "reinforcement learning" OR "imitation learning"
+      OR "learning from demonstration" OR "large language model"
+      OR "foundation model" OR "computer vision" OR "vision language model")
+      AND NOT
+      ("robotic process automation" OR RPA OR chatbot* OR "web crawler")
+      )
+    for_level1: []
+    for_level2: []
+    notes: >-
+      Draft, not yet run. Changes vs the sheet draft: (1) added exclusions
+      (RPA, chatbot, web crawler) to the robotics-AND-AI branch only, not the core-phrase
+      branch; (2) added core phrases "embodied intelligence", "robot foundation model",
+      "AI-powered/AI-enabled/AI robot", "intelligent robot" from the Terminology
+      Crosswalk; (3) added "vision language model" to the AI terms. Autonomous
+      vehicles and drones are NOT targeted (grey zone). No FoR filter yet.
+  - version: v2
+    # Same query text as v1 (YAML anchor), but searched in title and abstract only. v1 used text_search, which also
+    # includes Springer Nature keyword lists (sn_jats_keywords), subtitles and MeSH terms; 37% of v1 hits have a robot
+    # term in those keywords, and the lowest-cosine v1 docs (leukemia, microRNA, spirulina) matched through them.
+    search_field: title_abstract
+    kwq: *hybrid_q
+    for_level1: []
+    for_level2: []
+    notes: >-
+      Tests whether restricting to title+abstract raises precision. Count: 148,285 vs 237,364 for v1. Compare labeled
+      precision of v1 and v2 (20+ labels each) before deciding which to keep.
+  - version: v3
+    # v2 query, restricted to articles, preprints and conference proceedings (drops chapters, books, monographs, seminars).
+    # Rationale from scoring v2: books and chapters are too broad. Proceedings are kept: the cosine proxy rates them among the
+    # most on-topic types and conference papers are a main outlet in AI and robotics. Counts (2000+): v2 148,285 -> 128,467.
+    search_field: title_abstract
+    kwq: *hybrid_q
+    pub_classes: [article, preprint, proceeding]
+    for_level1: []
+    for_level2: []
+    notes: >-
+      Drops chapters, books, monographs and seminars only. Compare labeled precision of v3 against v2, and check mean score
+      by document type (Precision tab) to see whether articles, preprints and proceedings behave differently.
+  - version: v4
+    search_field: title_abstract
+    pub_classes: [article, preprint, proceeding]
+    kwq: >-
+      (
+      (
+      "embodied AI" OR "embodied artificial intelligence" OR "embodied intelligence"
+      OR "physical AI" OR "robot learning" OR "robotic foundation model"
+      OR "robot foundation model" OR "vision language action" OR "cognitive robotics"
+      OR "robotic vision" OR "AI-powered robot" OR "AI-enabled robot" OR "AI robot"
+      OR "intelligent robot"
+      )
+      OR
+      (
+      (robot* OR humanoid* OR cobot* OR "robotics and autonomous systems")
+      AND
+      ("artificial intelligence" OR "machine learning" OR "deep learning"
+      OR "neural network" OR "reinforcement learning" OR "imitation learning"
+      OR "learning from demonstration" OR "programming by demonstration"
+      OR "behavior cloning" OR "behaviour cloning" OR "large language model"
+      OR "foundation model" OR "computer vision" OR "vision language model")
+      )
+      )
+      AND NOT
+      ("robotic process automation" OR RPA OR chatbot* OR "web crawler")
+    for_level1: ["Information and Computing Sciences", "Engineering"]
+    for_level2: []
+    notes: >-
+      vs v3: (1) keep only docs with FoR level 1 Information and Computing Sciences or Engineering (6 of 9 v3 false positives
+      were health, law, agri, business or biomedical papers with an incidental robot mention); (2) apply the RPA/chatbot/web
+      crawler exclusion to the whole query, not just the robotics-AND-AI branch (a chatbot paper still got in); (3) add
+      "programming by demonstration" and "behavior/behaviour cloning" as LfD-type terms, per label note. Compare precision vs
+      v3, and check recall risk: v3 TPs with Psychology-only or empty FoR would be dropped.

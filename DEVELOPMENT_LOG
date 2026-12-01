@@ -1,0 +1,16 @@
+2026-11-25 FEATURE: Added kwq YAML config, SOLR runner (creds from SOLR_CORE_URL_CRED, sanitized errors), GBQ enrichment, and concept-entropy metrics via `kwq.run` CLI.
+2026-11-25 FEATURE: Added per-version search_field, first_year/last_year (filtered in SOLR via pub_year), --count-only, and AI-robotics hybrid query as v1.
+2026-11-25 FEATURE: Added Bulk-API embeddings of a seeded 5,000-doc sample with cosine-to-centroid outlier scores and centroid drift vs previous version.
+2026-11-25 FEATURE: Added embedding_topic_definition anchors and per-doc cosine-to-definition scores (Encode clustering mode verified comparable to Bulk vectors, mean cos 0.985).
+2026-11-25 FEATURE: Added max_docs pull guard and cut BigQuery scans (single large metadata chunk, concepts fetched for the 5,000-doc sample only; ~750 GB to ~150 GB per full run).
+2026-11-25 FEATURE: Switched concept entropy to concepts_relevant (relevance >= 0.5) and recomputed Random and FoR Lvl. 2 reference entropies at the same threshold via kwq.references.
+2026-11-25 BUG FIX: Reference-entropy SQL re-drew RAND() on each CTE reference; sample is now materialized once in a temp table, and references were recomputed with RAND() sampling (Random, FoR Lvl. 2, OpenAlex Lvl. 2 at relevance >= 0.5).
+2026-11-25 FEATURE: kwq entropy now averages 3 disjoint fixed-seed 5,000-doc replicates and reports min/max; seed rationale documented in metrics.py.
+2026-11-25 FEATURE: Added step 4 (compare.py: version table, fixed-seed spot-check sampler, labels.csv with Wilson-interval precision, cosine-vs-label AUC, LLM refinement brief) and step 5 (Dash validation dashboard with entropy reference toggles, spot-check labeling table, UMAP map).
+2026-11-25 FEATURE: title_abstract now expands each term over title+abstract; added v2 (title_abstract) to compare with v1 (text_search, which includes Springer keyword lists); n_not_in_gbq metric.
+2026-11-25 FEATURE: Replaced relevant/not-relevant dropdown with a typed 1-5 relevance score (4-5 relevant, 1-2 not, 3 borderline), added rubric panel and blind scoring (cosines hidden), strict score validation.
+2026-11-25 FEATURE: Spot-check now adds closest/farthest-from-centroid docs (selection_type column, hidden by default for blind scoring); precision uses random docs only; added mean-score-by-selection-type table.
+2026-11-25 FEATURE: Added per-version pub_classes filter (SOLR pub_class: article, preprint, proceeding, chapter, book...), pub_class recorded per doc, stacked document-type chart, and mean-score-by-document-type table; added v3 (article+preprint) to the YAML, not yet run.
+2026-11-25 FEATURE: Added v3 (title_abstract, article+preprint+proceeding) and a visible Doc type column in the spot-check table.
+2026-11-30 FEATURE: Added SOLR-score stratified bands with a Gemini relevance judge (label-free precision, per-band chart, judge-vs-human agreement) plus metric tooltips and a data dictionary on every dashboard tab.
+2026-11-30 BUG FIX: Enabled uv package install (build backend, package = true) so src/kwq imports without PYTHONPATH=src.

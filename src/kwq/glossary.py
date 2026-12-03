@@ -54,6 +54,13 @@ GLOSSARY: dict[str, dict[str, str]] = {
         "read": "A rising mean and 5th percentile suggest the version is more on-topic.",
         "caveat": "Depends on how the anchors are worded. The AUC card on the Precision tab shows whether it actually tracks your scores.",
     },
+    "cos_hyde": {
+        "name": "Cosine to HyDE centroid",
+        "short": "Cosine similarity of each doc to one topic centroid: the average embedding of Gemini-written hypothetical abstracts expanded from each topic-definition anchor.",
+        "what": "Per doc, cosine to the unit-mean embedding of ~5 generated abstracts per anchor (cached in data/interim/<search>/hyde.parquet).",
+        "read": "Use it next to 'cosine to definition': the centroid blends the anchors into one topic, the anchor score keeps each sub-topic sharp.",
+        "caveat": "The abstracts reflect Gemini's view of the topic, and Gemini is also the judge. Trust it only if its AUC on the Precision tab beats the other two.",
+    },
     "cos_def_p05": {
         "name": "Cosine to definition, 5th percentile",
         "short": "The cosine below which the worst 5% of docs fall. Low = a tail of off-topic papers.",
@@ -183,9 +190,9 @@ GLOSSARY: dict[str, dict[str, str]] = {
 }
 
 TAB_METRICS: dict[str, list[str]] = {
-    "compare": ["documents", "added_dropped", "jaccard", "entropy", "entropy_reference", "cos_centroid", "cos_def", "cos_def_p05",
+    "compare": ["documents", "added_dropped", "jaccard", "entropy", "entropy_reference", "cos_centroid", "cos_def", "cos_def_p05", "cos_hyde",
                 "centroid_drift", "year_mix", "for_mix", "not_in_gbq", "solr_band", "judge_precision", "judge_band_precision"],
-    "spot": ["score", "selection_type", "doc_type", "cos_def", "cos_centroid", "umap_map"],
+    "spot": ["score", "selection_type", "doc_type", "cos_def", "cos_hyde", "cos_centroid", "umap_map"],
     "prec": ["human_precision", "mean_score", "doc_type_scores", "auc", "judge_precision", "judge_vs_human", "export_brief"],
 }
 

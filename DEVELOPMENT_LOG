@@ -14,3 +14,6 @@
 2026-11-25 FEATURE: Added v3 (title_abstract, article+preprint+proceeding) and a visible Doc type column in the spot-check table.
 2026-11-30 FEATURE: Added SOLR-score stratified bands with a Gemini relevance judge (label-free precision, per-band chart, judge-vs-human agreement) plus metric tooltips and a data dictionary on every dashboard tab.
 2026-11-30 BUG FIX: Enabled uv package install (build backend, package = true) so src/kwq imports without PYTHONPATH=src.
+2026-12-03 FEATURE: Every UMAP point now has hover (title, year, pub id, Dimensions link) and click-through, not just the spot-check sample.
+2026-12-03 FEATURE: Added HyDE topic centroid (Gemini-expanded anchors -> cos_to_hyde_centroid, kept beside cos_to_definition) with backfill CLI python -m kwq.hyde, dashboard color-by/table column/AUC card.
+2026-12-03 FEATURE: Added KMeans clusters (k=20) with c-TF-IDF title labels on the UMAP, labelling the farthest 10% of clusters from the sample centroid behind a dashboard switch.

@@ -79,7 +79,8 @@ def load_metrics(search_name: str) -> pd.DataFrame:
             "entropy_max": m.get("concept_entropy_max"), "n_replicates": m.get("n_replicates"),
             "n_distinct_concepts": m.get("n_distinct_concepts"),
             "cos_centroid_mean": m.get("cos_centroid_mean"), "cos_def_mean": m.get("cos_def_mean"),
-            "cos_def_p05": m.get("cos_def_p05"), "jaccard_vs_prev": m.get("jaccard_vs_prev"),
+            "cos_def_p05": m.get("cos_def_p05"),
+            "cos_hyde_mean": m.get("cos_hyde_mean"), "cos_hyde_p05": m.get("cos_hyde_p05"), "jaccard_vs_prev": m.get("jaccard_vs_prev"),
             "added_vs_prev": m.get("added_vs_prev"), "dropped_vs_prev": m.get("dropped_vs_prev"),
             "centroid_cosine_vs_prev": m.get("centroid_cosine_vs_prev"),
             "judge_precision": m.get("judge_precision"), "judge_ci_low": m.get("judge_ci_low"),
@@ -333,7 +334,7 @@ def proxy_auc(sample: pd.DataFrame, min_per_class: int = 3) -> dict:
     lab = sample[sample["label"].isin(["relevant", "not_relevant"])]
     y = (lab["label"] == "not_relevant").to_numpy()
     out = {"n_relevant": int((~y).sum()), "n_not_relevant": int(y.sum())}
-    for col in ("cosine_to_centroid", "cos_to_definition"):
+    for col in ("cosine_to_centroid", "cos_to_definition", "cos_to_hyde_centroid"):
         if col not in lab or y.sum() < min_per_class or (~y).sum() < min_per_class:
             out[col] = None
             continue
@@ -359,6 +360,78 @@ def map2d(search_name: str, version: str) -> pd.DataFrame:
     out = pd.DataFrame({"id": emb["id"].values, "x": xy[:, 0], "y": xy[:, 1]})
     out.to_parquet(cache, index=False)
     return out
+
+
+N_CLUSTERS = 20          # fixed k: rudimentary on purpose; 20 regions is readable on a 4.5k-point map
+OUTLIER_FRAC = 0.10      # label the farthest 10% of clusters (at least 1)
+N_LABEL_TERMS = 4
+
+
+def _label_terms(titles: list[str], n_terms: int = N_LABEL_TERMS) -> list[str]:
+    """c-TF-IDF over one 'document' per cluster: terms frequent in this cluster's titles and rare in the other clusters."""
+    from sklearn.feature_extraction.text import CountVectorizer
+    tf = CountVectorizer(stop_words="english", ngram_range=(1, 2), min_df=2).fit(titles)
+    counts = tf.transform(titles).toarray().astype(float)
+    idf = np.log(1 + counts.sum() / len(titles) / np.maximum(counts.sum(0), 1))
+    scores = counts / np.maximum(counts.sum(1, keepdims=True), 1) * idf
+    vocab = tf.get_feature_names_out()
+    out = []
+    for row in scores:
+        picked, words = [], set()
+        for j in row.argsort()[::-1]:
+            t = vocab[j]
+            if row[j] <= 0 or len(picked) == n_terms:
+                break
+            if not words & set(t.split()):  # skip 'learning' after 'reinforcement learning'
+                picked.append(t)
+                words |= set(t.split())
+        out.append(", ".join(picked))
+    return out
+
+
+def cluster_labels(search_name: str, version: str) -> pd.DataFrame:
+    """KMeans clusters of the embedded sample with a title-term label each.
+
+    Columns: cluster, n, dist (cosine distance of the cluster centroid to the sample centroid, so high = far from the typical
+    doc of this version), label, x, y (median UMAP position), outlying (True for the farthest OUTLIER_FRAC of clusters).
+    Assignments are cached in clusters.parquet (fixed random_state), so labels stay stable between dashboard reloads.
+    """
+    from sklearn.cluster import KMeans
+    d = root() / "interim" / search_name / version
+    emb = pd.read_parquet(d / "embeddings.parquet")
+    X = emb.drop(columns="id").to_numpy(dtype="float32")
+    X = X / np.linalg.norm(X, axis=1, keepdims=True)
+    cache = d / "clusters.parquet"
+    if cache.exists() and len(pd.read_parquet(cache)) == len(emb):
+        assign = pd.read_parquet(cache)
+    else:
+        k = min(N_CLUSTERS, len(emb))
+        assign = pd.DataFrame({"id": emb["id"].values, "cluster": KMeans(n_clusters=k, n_init=10, random_state=42).fit_predict(X)})
+        assign.to_parquet(cache, index=False)
+    center = np.load(d / "centroid.npy")
+    titles = pd.read_parquet(d / "docs.parquet", columns=["id", "title"]).drop_duplicates("id")
+    g = assign.merge(titles, on="id", how="left").merge(map2d(search_name, version), on="id", how="left")
+    ids = sorted(g["cluster"].unique())
+    rows = []
+    for c in ids:
+        m = (g["cluster"] == c).to_numpy()
+        mean = X[m].mean(axis=0)
+        rows.append({"cluster": c, "n": int(m.sum()), "dist": float(1 - mean @ center / np.linalg.norm(mean)),
+                     "x": float(g.loc[m, "x"].median()), "y": float(g.loc[m, "y"].median())})
+    out = pd.DataFrame(rows)
+    out["label"] = _label_terms([" ".join(g.loc[g["cluster"] == c, "title"].fillna("")) for c in ids])
+    n_out = max(1, math.ceil(OUTLIER_FRAC * len(out)))
+    out["outlying"] = out["dist"].rank(ascending=False, method="first") <= n_out
+    return out
+
+
+def map_points(search_name: str, version: str) -> pd.DataFrame:
+    """map2d coordinates plus title, pub_year and Dimensions url for EVERY embedded point (so any outlier can be inspected)."""
+    xy = map2d(search_name, version)
+    docs = pd.read_parquet(root() / "interim" / search_name / version / "docs.parquet", columns=["id", "title", "pub_year", "doc_type"])
+    out = xy.merge(docs.drop_duplicates("id"), on="id", how="left")
+    out["url"] = [dimensions_url(i, t if isinstance(t, str) else "publication") for i, t in zip(out["id"], out["doc_type"])]
+    return out.drop(columns="doc_type")
 
 
 # ----------------------------------------------------------------------------- LLM feedback export

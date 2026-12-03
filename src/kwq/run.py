@@ -11,6 +11,7 @@ from kwq.bands import PER_BAND
 from kwq.compare import map2d, read_labels
 from kwq.config import load_search
 from kwq.enrich import get_concepts, get_metadata
+from kwq.hyde import HydeError, add_hyde_scores
 from kwq.judge import JudgeError, judge_version
 from kwq.embed import cosine_summary, cosine_to_centroid, definition_scores, fetch_embeddings
 from kwq.metrics import MIN_RELEVANCE, SEED, entropy_replicates, for_distribution, overlap, replicate_samples
@@ -115,6 +116,11 @@ def main() -> None:
                         for k, x in cosine_summary(d["cos_to_definition"]).items()}
             metrics["def_anchor_share"] = d["best_anchor"].value_counts(normalize=True).sort_index().to_dict()
         scores.to_parquet(out_dir / "cosine_scores.parquet", index=False)
+        if anchors:
+            try:
+                metrics |= add_hyde_scores(search.search_name, v.version, anchors)
+            except HydeError as e:
+                print(f"WARNING: HyDE skipped ({e}). Fix the Gemini key and rerun, or run: python -m kwq.hyde {a.yaml_path} --version {v.version}")
         np.save(out_dir / "centroid.npy", centroid)
         map2d(search.search_name, v.version)  # cache UMAP coordinates now so the dashboard stays fast
         if prev_dir is not None and (prev_dir / "centroid.npy").exists():

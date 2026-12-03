@@ -77,6 +77,9 @@ def fig_cosine(m: pd.DataFrame) -> go.Figure:
     fig.add_scatter(x=m["version"], y=m["cos_centroid_mean"], mode="lines+markers", name="to sample centroid (tightness)", line=dict(color=C[0]))
     fig.add_scatter(x=m["version"], y=m["cos_def_mean"], mode="lines+markers", name="to topic definition (on-topic)", line=dict(color=C[1]))
     fig.add_scatter(x=m["version"], y=m["cos_def_p05"], mode="lines+markers", name="to definition, 5th pct (worst tail)", line=dict(color=C[1], dash="dot"))
+    if "cos_hyde_mean" in m and not m["cos_hyde_mean"].dropna().empty:  # fixed topic reference, so comparable across versions
+        fig.add_scatter(x=m["version"], y=m["cos_hyde_mean"], mode="lines+markers", name="to HyDE centroid (on-topic)", line=dict(color=C[3]))
+        fig.add_scatter(x=m["version"], y=m["cos_hyde_p05"], mode="lines+markers", name="to HyDE centroid, 5th pct (worst tail)", line=dict(color=C[3], dash="dot"))
     return _style(fig, "Cosine similarity by version", "cosine")
 
 
@@ -140,15 +143,24 @@ def fig_precision(p: pd.DataFrame) -> go.Figure:
     return _style(fig, "Estimated precision by version (95% Wilson interval)", "precision")
 
 
-def fig_map(sample: pd.DataFrame, xy: pd.DataFrame, color_by: str) -> go.Figure:
-    """2D UMAP of the embedded sample. Spot-check docs are drawn large; the rest are small grey context points."""
+def fig_map(sample: pd.DataFrame, xy: pd.DataFrame, color_by: str, clusters: pd.DataFrame | None = None) -> go.Figure:
+    """2D UMAP of the embedded sample. Spot-check docs are drawn large; the rest are small grey context points.
+
+    `clusters` (cmp.cluster_labels) adds a text label on each outlying cluster (farthest 10% from the sample centroid)."""
     if xy.empty:
         return empty_figure("No embeddings for this version.")
-    d = xy.merge(sample[["id", "title", "pub_year", "url", "label", "score", "selection_type", "cos_to_definition", "cosine_to_centroid"]], on="id", how="left")
-    ctx, spot = d[d["title"].isna()], d[d["title"].notna()]
+    # xy may carry title/pub_year/url for every point (cmp.map_points); the sample's own columns win for spot-check docs.
+    d = xy[["id", "x", "y"]].merge(sample[["id", "title", "pub_year", "url", "label", "score", "selection_type", "cos_to_definition", "cos_to_hyde_centroid", "cosine_to_centroid"]], on="id", how="left")
+    in_sample = d["selection_type"].notna()
+    ctx, spot = d[~in_sample], d[in_sample]
+    if {"title", "url"} <= set(xy.columns):  # context points: hover = title, year, id, link (no scores, so blind mode stays blind)
+        ctx = ctx[["id", "x", "y"]].merge(xy[["id", "title", "pub_year", "url"]], on="id", how="left")
+        ctx_text = [f"<b>{t}</b><br>{y} | {i}<br>{u}" for t, y, i, u in zip(ctx["title"], ctx["pub_year"], ctx["id"], ctx["url"])]
+        fig_ctx = dict(customdata=ctx[["id", "url", "title"]].to_numpy(), text=ctx_text, hovertemplate="%{text}<extra></extra>")
+    else:
+        fig_ctx = dict(hoverinfo="skip")
     fig = go.Figure()
-    fig.add_scatter(x=ctx["x"], y=ctx["y"], mode="markers", name="other embedded docs", hoverinfo="skip",
-                    marker=dict(size=4, color="#d9d9d9"))
+    fig.add_scatter(x=ctx["x"], y=ctx["y"], mode="markers", name="other embedded docs", marker=dict(size=4, color="#d9d9d9"), **fig_ctx)
     # BLIND mode (color_by == "label"): hover omits the cosine scores so they cannot bias hand-scoring.
     blind = color_by == "label"
     hover = [f"<b>{t}</b><br>{y}" + ("" if blind else f" | cos def {cd:.2f} | cos centroid {cc:.2f}")
@@ -169,10 +181,14 @@ def fig_map(sample: pd.DataFrame, xy: pd.DataFrame, color_by: str) -> go.Figure:
                             text=[hover[i] for i in idx], hovertemplate="%{text}<extra></extra>",
                             marker=dict(size=9, color=cmap.get(typ, "#8C8C8C"), line=dict(width=1, color="white")))
     else:
-        col = {"cos_to_definition": "cos_to_definition", "cosine_to_centroid": "cosine_to_centroid"}[color_by]
+        col = color_by  # cos_to_definition | cos_to_hyde_centroid | cosine_to_centroid
         fig.add_scatter(x=spot["x"], y=spot["y"], mode="markers", name="spot-check sample", customdata=spot[["id", "url", "title"]].to_numpy(),
                         text=hover, hovertemplate="%{text}<extra></extra>",
                         marker=dict(size=9, color=spot[col], colorscale="Viridis", showscale=True, colorbar=dict(title=col.replace("_", " ")), line=dict(width=1, color="white")))
+    if clusters is not None:
+        for r in clusters[clusters["outlying"]].itertuples():
+            fig.add_annotation(x=r.x, y=r.y, text=f"<b>{r.label}</b><br>cluster of {r.n} | dist {r.dist:.2f}", showarrow=False, align="center",
+                               font=dict(size=11, color="#333"), bgcolor="rgba(255,255,255,0.85)", bordercolor=C[6], borderwidth=1, borderpad=3)
     fig.update_layout(height=560, margin=dict(l=10, r=10, t=40, b=10), plot_bgcolor="white", title=dict(text="Embedding map (UMAP)", x=0.01),
                       legend=dict(orientation="h", yanchor="top", y=-0.02, xanchor="center", x=0.5))
     fig.update_xaxes(visible=False)

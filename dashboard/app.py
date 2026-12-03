@@ -82,7 +82,7 @@ tab_compare = dmc.Stack([
     dmc.SimpleGrid(cols={"base": 1, "lg": 2}, children=[
         chart_card(dcc.Graph(id="g-entropy"), "entropy", "entropy_reference"), chart_card(dcc.Graph(id="g-counts"), "documents"),
         chart_card(dcc.Graph(id="g-judge"), "judge_precision"), chart_card(dcc.Graph(id="g-bands"), "solr_band", "judge_band_precision"),
-        chart_card(dcc.Graph(id="g-cosine"), "cos_centroid", "cos_def", "cos_def_p05"), chart_card(dcc.Graph(id="g-overlap"), "jaccard", "added_dropped"),
+        chart_card(dcc.Graph(id="g-cosine"), "cos_centroid", "cos_def", "cos_def_p05", "cos_hyde"), chart_card(dcc.Graph(id="g-overlap"), "jaccard", "added_dropped"),
         chart_card(dcc.Graph(id="g-year"), "year_mix"), chart_card(dcc.Graph(id="g-for"), "for_mix")]),
     card([dmc.Text("All metrics", fw=500), metric_row("centroid_drift", "not_in_gbq"),
           dash_table.DataTable(id="metrics-table", page_size=12, style_table={"overflowX": "auto"}, style_cell={"fontSize": 12, "padding": "4px 8px"})]),
@@ -93,15 +93,18 @@ tab_spot = dmc.Stack([
     dmc.Accordion(value="rubric", variant="contained", children=[dmc.AccordionItem(value="rubric", children=[
         dmc.AccordionControl("Scoring rubric (what 1-5 mean)"),
         dmc.AccordionPanel(dcc.Markdown(id="rubric-body", style={"fontSize": 13}))])]),
-    metric_row("score", "selection_type", "doc_type", "cos_def", "cos_centroid", "umap_map"),
+    metric_row("score", "selection_type", "doc_type", "cos_def", "cos_hyde", "cos_centroid", "umap_map"),
     dmc.Group([dmc.Text("Color map by", size="sm", fw=500),
                dmc.SegmentedControl(id="color-by", value="label", data=[
                    {"label": "your score (blind)", "value": "label"},
                    {"label": "selection type", "value": "selection_type"},
                    {"label": "cosine to definition", "value": "cos_to_definition"},
+                   {"label": "cosine to HyDE centroid", "value": "cos_to_hyde_centroid"},
                    {"label": "cosine to centroid", "value": "cosine_to_centroid"}]),
+               dmc.Switch(id="show-clusters", label="Label outlying clusters", checked=False),
                dmc.Text("Cosine columns, the Selection type column and the matching hover values are hidden while you score, so "
-                        "they cannot bias you. Use 'Toggle Columns' on the table to show them afterwards.", size="xs", c="dimmed")]),
+                        "they cannot bias you. Use 'Toggle Columns' on the table to show them afterwards. Cluster labels are also derived from the cosine "
+                        "to the centroid, so the switch starts off.", size="xs", c="dimmed")]),
     dmc.SimpleGrid(cols={"base": 1, "xl": 2}, children=[
         card([dmc.Text(id="sample-caption", size="sm", c="dimmed", mb="xs"),
               dmc.Text(id="score-warning", size="sm", c="red", mb="xs"),
@@ -114,8 +117,8 @@ tab_spot = dmc.Stack([
                             "on_change": {"action": "coerce", "failure": "reject"}, "validation": {"allow_null": True}},
                            {"name": "Note (editable)", "id": "note", "type": "text"},
                            {"name": "Selection type", "id": "selection_type", "editable": False},
-                           {"name": "Cos def", "id": "cos_def", "editable": False}, {"name": "Cos centroid", "id": "cos_centroid", "editable": False}],
-                  hidden_columns=["selection_type", "cos_def", "cos_centroid"],  # hidden = blind scoring (Doc type is shown)
+                           {"name": "Cos def", "id": "cos_def", "editable": False}, {"name": "Cos HyDE", "id": "cos_hyde", "editable": False}, {"name": "Cos centroid", "id": "cos_centroid", "editable": False}],
+                  hidden_columns=["selection_type", "cos_def", "cos_hyde", "cos_centroid"],  # hidden = blind scoring (Doc type is shown)
                   markdown_options={"link_target": "_blank"},
                   style_cell={"fontSize": 12, "padding": "4px 8px", "whiteSpace": "normal", "height": "auto", "textAlign": "left"},
                   style_cell_conditional=[{"if": {"column_id": "title"}, "minWidth": "280px", "width": "340px"},
@@ -127,7 +130,7 @@ tab_spot = dmc.Stack([
                       *[{"if": {"filter_query": f"{{score}} = {k}"}, "backgroundColor": "#f8e5e3"} for k in (1, 2)]],
                   style_table={"overflowX": "auto"})]),
         card([dcc.Graph(id="g-map"), dmc.Paper(id="map-detail", p="sm", withBorder=True,
-                                               children=dmc.Text("Click a point to see its title and Dimensions link.", size="sm", c="dimmed"))])]),
+                                               children=dmc.Text("Click any point to see its title, pub id and Dimensions link.", size="sm", c="dimmed"))])]),
     dictionary("spot"),
 ], gap="md")
 
@@ -216,12 +219,13 @@ def update_table(search, version, frac, max_n, n_closest, n_farthest, _):
     s = cmp.spot_check_sample(search, version, frac or cmp.DEFAULT_FRAC, max_n, *_sel(n_closest, n_farthest))
     s["link"] = ["[open](" + u + ")" for u in s["url"]]
     s["cos_def"] = s.get("cos_to_definition", float("nan")).round(3)
+    s["cos_hyde"] = s.get("cos_to_hyde_centroid", float("nan")).round(3)
     s["cos_centroid"] = s.get("cosine_to_centroid", float("nan")).round(3)
     s["score"] = [None if pd.isna(x) else int(x) for x in s["score"]]  # None = unanswered (blank cell)
     if "pub_class" not in s:  # older outputs written before document type was recorded
         s["pub_class"] = None
     s["selection_type"] = s["selection_type"].map({"random": "random", "closest": "closest to centroid", "farthest": "farthest from centroid"})
-    cols = ["id", "doc_type", "title", "pub_year", "link", "score", "note", "selection_type", "pub_class", "cos_def", "cos_centroid"]
+    cols = ["id", "doc_type", "title", "pub_year", "link", "score", "note", "selection_type", "pub_class", "cos_def", "cos_hyde", "cos_centroid"]
     counts = s["selection_type"].value_counts()
     mix = " + ".join(f"{counts.get(k, 0)} {k}" for k in ("random", "closest to centroid", "farthest from centroid"))
     return s[cols].to_dict("records"), f"{len(s)} docs ({mix}), shuffled; fixed seed for {search}/{version}; {sum(x is not None for x in s['score'])} already scored."
@@ -265,23 +269,24 @@ def save_edits(_, data, previous, search, version, tick):
 
 
 @callback(Output("g-map", "figure"), Input("search-select", "value"), Input("version-select", "value"), Input("frac", "value"), Input("max-n", "value"),
-          Input("n-closest", "value"), Input("n-farthest", "value"), Input("color-by", "value"), Input("label-tick", "data"), Input("reload", "n_clicks"))
-def update_map(search, version, frac, max_n, n_closest, n_farthest, color_by, _tick, _):
+          Input("n-closest", "value"), Input("n-farthest", "value"), Input("color-by", "value"), Input("show-clusters", "checked"), Input("label-tick", "data"), Input("reload", "n_clicks"))
+def update_map(search, version, frac, max_n, n_closest, n_farthest, color_by, show_clusters, _tick, _):
     if not (search and version):
         return fg.empty_figure()
     try:
-        xy = cmp.map2d(search, version)
+        xy = cmp.map_points(search, version)
     except FileNotFoundError:
         return fg.empty_figure("No embeddings for this version (run without --skip-embed).")
-    return fg.fig_map(cmp.spot_check_sample(search, version, frac or cmp.DEFAULT_FRAC, max_n, *_sel(n_closest, n_farthest)), xy, color_by)
+    clusters = cmp.cluster_labels(search, version) if show_clusters else None
+    return fg.fig_map(cmp.spot_check_sample(search, version, frac or cmp.DEFAULT_FRAC, max_n, *_sel(n_closest, n_farthest)), xy, color_by, clusters)
 
 
 @callback(Output("map-detail", "children"), Input("g-map", "clickData"))
 def show_point(click):
     if not click or not click["points"] or click["points"][0].get("customdata") is None:
-        return dmc.Text("Click a point to see its title and Dimensions link.", size="sm", c="dimmed")
+        return dmc.Text("Click any point to see its title, pub id and Dimensions link.", size="sm", c="dimmed")
     _id, url, title = click["points"][0]["customdata"]
-    return dmc.Stack([dmc.Text(title, fw=500, size="sm"), dmc.Anchor(url, href=url, target="_blank", size="sm")], gap=2)
+    return dmc.Stack([dmc.Text(title, fw=500, size="sm"), dmc.Text(_id, size="xs", c="dimmed"), dmc.Anchor(url, href=url, target="_blank", size="sm")], gap=2)
 
 
 @callback(Output("g-precision", "figure"), Output("prec-table", "data"), Output("prec-table", "columns"), Output("auc-cards", "children"),
@@ -302,8 +307,9 @@ def update_precision(search, version, frac, max_n, n_closest, n_farthest, _tick,
         fmt = lambda x: "needs 3+ scored docs of each kind" if x is None else f"{x:.2f}"
 
         def row(title, note, a):
-            return dmc.Stack([dmc.Text(title, fw=500, size="sm"), dmc.Text(note, size="xs", c="dimmed"), dmc.SimpleGrid(cols=3, children=[
+            return dmc.Stack([dmc.Text(title, fw=500, size="sm"), dmc.Text(note, size="xs", c="dimmed"), dmc.SimpleGrid(cols=4, children=[
                 card([dmc.Text("Cosine to definition", size="xs", c="dimmed"), dmc.Title(fmt(a["cos_to_definition"]), order=3)]),
+                card([dmc.Text("Cosine to HyDE centroid", size="xs", c="dimmed"), dmc.Title(fmt(a.get("cos_to_hyde_centroid")), order=3)]),
                 card([dmc.Text("Cosine to centroid", size="xs", c="dimmed"), dmc.Title(fmt(a["cosine_to_centroid"]), order=3)]),
                 card([dmc.Text("Scored docs (4-5 vs 1-2)", size="xs", c="dimmed"), dmc.Title(f"{a['n_relevant']} relevant / {a['n_not_relevant']} not", order=4)])])], gap=4)
 

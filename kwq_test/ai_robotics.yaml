@@ -194,25 +194,18 @@ versions:
     search_field: title_abstract
     pub_classes: [article, preprint, proceeding]
     kwq: >-
-      (
-      (
-      "embodied AI" OR "embodied artificial intelligence" OR "embodied intelligence"
+      (("embodied AI" OR "embodied artificial intelligence" OR "embodied intelligence"
       OR "physical AI" OR "robot learning" OR "robotic foundation model"
       OR "robot foundation model" OR "vision language action" OR "cognitive robotics"
       OR "robotic vision" OR "AI-powered robot" OR "AI-enabled robot" OR "AI robot"
-      OR "intelligent robot"
-      )
-      OR
-      (
-      (robot* OR humanoid* OR cobot* OR "robotics and autonomous systems")
+      OR "intelligent robot")
+      OR ((robot* OR humanoid* OR cobot* OR "robotics and autonomous systems")
       AND
       ("artificial intelligence" OR "machine learning" OR "deep learning"
       OR "neural network" OR "reinforcement learning" OR "imitation learning"
       OR "learning from demonstration" OR "programming by demonstration"
       OR "behavior cloning" OR "behaviour cloning" OR "large language model"
-      OR "foundation model" OR "computer vision" OR "vision language model")
-      )
-      )
+      OR "foundation model" OR "computer vision" OR "vision language model"))) 
       AND NOT
       ("robotic process automation" OR RPA OR chatbot* OR "web crawler"
       OR blockchain* OR cryptocurrenc* OR copyright* OR robotization OR robotisation

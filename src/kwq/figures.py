@@ -146,7 +146,7 @@ def fig_precision(p: pd.DataFrame) -> go.Figure:
 def fig_map(sample: pd.DataFrame, xy: pd.DataFrame, color_by: str, clusters: pd.DataFrame | None = None) -> go.Figure:
     """2D UMAP of the embedded sample. Spot-check docs are drawn large; the rest are small grey context points.
 
-    `clusters` (cmp.cluster_labels) adds a text label on each outlying cluster (farthest 10% from the sample centroid)."""
+    `clusters` (cmp.cluster_labels) adds a text label on each outlying cluster (farthest 25% from the sample centroid)."""
     if xy.empty:
         return empty_figure("No embeddings for this version.")
     # xy may carry title/pub_year/url for every point (cmp.map_points); the sample's own columns win for spot-check docs.

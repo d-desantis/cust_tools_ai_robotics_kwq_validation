@@ -363,7 +363,7 @@ def map2d(search_name: str, version: str) -> pd.DataFrame:
 
 
 N_CLUSTERS = 20          # fixed k: rudimentary on purpose; 20 regions is readable on a 4.5k-point map
-OUTLIER_FRAC = 0.10      # label the farthest 10% of clusters (at least 1)
+OUTLIER_FRAC = 0.25      # label the farthest 25% of clusters (at least 1)
 N_LABEL_TERMS = 4
 
 

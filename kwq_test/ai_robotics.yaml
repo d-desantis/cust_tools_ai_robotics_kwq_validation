@@ -19,7 +19,7 @@ scoring_guide: >-
   **2** = mentions robots or AI only in passing; the paper is about something else.
   **1** = unrelated (e.g. keyword match only, RPA, web crawlers, chatbots, biomedical papers with generic keywords).
   Scores 4-5 count as relevant and 1-2 as not relevant when precision is computed.
-embedding_topic_definition:   # positive-only anchors, embedded and compared to results (draft, edit freely)
+embedding_topic_definition: # positive-only anchors, embedded and compared to results (draft, edit freely)
   - >-
     Humanoid, legged and mobile robots that use machine learning to perceive their
     surroundings, plan and control their movement in unstructured real-world environments.
@@ -34,10 +34,10 @@ embedding_topic_definition:   # positive-only anchors, embedded and compared to 
     deep neural networks, including collaborative robots working alongside people.
 defaults:
   first_year: 2000
-  last_year: null            # null = no upper bound
-  search_field: text_search  # text_search | full_search | title_abstract | keywords_search
-  max_docs: 500000           # stop before pulling if SOLR reports more hits (override: --max-docs)
-  doc_types: [publication]   # add "patent" once the patents SOLR core is confirmed
+  last_year: null # null = no upper bound
+  search_field: text_search # text_search | full_search | title_abstract | keywords_search
+  max_docs: 500000 # stop before pulling if SOLR reports more hits (override: --max-docs)
+  doc_types: [publication] # add "patent" once the patents SOLR core is confirmed
 versions:
   - version: v1
     # Hybrid per "Publication Search Approach" (A union C, minus exclusions), built from the
@@ -126,3 +126,67 @@ versions:
       crawler exclusion to the whole query, not just the robotics-AND-AI branch (a chatbot paper still got in); (3) add
       "programming by demonstration" and "behavior/behaviour cloning" as LfD-type terms, per label note. Compare precision vs
       v3, and check recall risk: v3 TPs with Psychology-only or empty FoR would be dropped.
+  - version: v5
+    search_field: title_abstract
+    pub_classes: [article, preprint, proceeding]
+    kwq: >-
+      (
+      (
+      "embodied AI" OR "embodied artificial intelligence" OR "embodied intelligence"
+      OR "physical AI" OR "robot learning" OR "robotic foundation model"
+      OR "robot foundation model" OR "vision language action" OR "cognitive robotics"
+      OR "robotic vision" OR "AI-powered robot" OR "AI-enabled robot" OR "AI robot"
+      OR "intelligent robot"
+      )
+      OR
+      (
+      (robot* OR humanoid* OR cobot* OR "robotics and autonomous systems")
+      AND
+      ("artificial intelligence" OR "machine learning" OR "deep learning"
+      OR "neural network" OR "reinforcement learning" OR "imitation learning"
+      OR "learning from demonstration" OR "programming by demonstration"
+      OR "behavior cloning" OR "behaviour cloning" OR "large language model"
+      OR "foundation model" OR "computer vision" OR "vision language model")
+      )
+      )
+      AND NOT
+      ("robotic process automation" OR RPA OR chatbot* OR "web crawler"
+      OR blockchain* OR cryptocurrenc* OR copyright* OR robotization OR robotisation)
+    for_level1: ["Information and Computing Sciences", "Engineering"]
+    for_level2: []
+    notes: >-
+      vs v4: adds NOT blockchain*, cryptocurrenc*, copyright*, robotization/robotisation to cut off-topic papers where robot/AI is an
+      incidental or economic/legal mention (v4 blockchain-in-defence FP; judge FPs on cryptocurrency, copyright, business robotisation).
+      Compare labeled precision vs v4 (94%, n=20) and check count drop; with 20 labels this is a hypothesis, not a test.
+  - version: v5a
+    search_field: title_abstract
+    pub_classes: [article, preprint, proceeding]
+    kwq: >-
+      (
+      (
+      "embodied AI" OR "embodied artificial intelligence" OR "embodied intelligence"
+      OR "physical AI" OR "robot learning" OR "robotic foundation model"
+      OR "robot foundation model" OR "vision language action" OR "cognitive robotics"
+      OR "robotic vision" OR "AI-powered robot" OR "AI-enabled robot" OR "AI robot"
+      OR "intelligent robot"
+      )
+      OR
+      (
+      (robot* OR humanoid* OR cobot* OR "robotics and autonomous systems")
+      AND
+      ("artificial intelligence" OR "machine learning" OR "deep learning"
+      OR "neural network" OR "reinforcement learning" OR "imitation learning"
+      OR "learning from demonstration" OR "programming by demonstration"
+      OR "behavior cloning" OR "behaviour cloning" OR "large language model"
+      OR "foundation model" OR "computer vision" OR "vision language model")
+      )
+      )
+      AND NOT
+      ("robotic process automation" OR RPA OR chatbot* OR "web crawler"
+      OR blockchain* OR cryptocurrenc* OR copyright* OR robotization OR robotisation)
+    for_level1: ["Information and Computing Sciences", "Engineering"]
+    for_level2: []
+    notes: >-
+      vs v4: adds NOT blockchain*, cryptocurrenc*, copyright*, robotization/robotisation to cut off-topic papers where robot/AI is an
+      incidental or economic/legal mention (v4 blockchain-in-defence FP; judge FPs on cryptocurrency, copyright, business robotisation).
+      Compare labeled precision vs v4 (94%, n=20) and check count drop; with 20 labels this is a hypothesis, not a test.

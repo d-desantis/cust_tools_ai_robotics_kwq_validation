@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 
 load_dotenv(".env")
 
-VERSION = "prodPubs01"  # valid publications index per the ds-text-embedding skill
+VERSION = "prodPubs02"  # valid publications index (API 400 lists valid values; prodPubs01 was retired)
 DIM = 768
 PAGE_SIZE = 300
 MAX_RETRIES = 4

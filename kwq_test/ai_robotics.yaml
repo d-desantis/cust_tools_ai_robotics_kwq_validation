@@ -209,7 +209,9 @@ versions:
       AND NOT
       ("robotic process automation" OR RPA OR chatbot* OR "web crawler"
       OR blockchain* OR cryptocurrenc* OR copyright* OR robotization OR robotisation
-      OR deepfake* OR "deep fake" OR "deep fakes" OR ((deepfake* OR "deep fake" OR "deep fakes") AND (detection OR identification)))
+      OR deepfake* OR "deep fake" OR "deep fakes" OR 
+      ((deepfake* OR "deep fake" OR "deep fakes") AND (detection OR identification))
+      )
     for_level1: ["Information and Computing Sciences", "Engineering"]
     for_level2: []
     notes: >-
@@ -218,3 +220,36 @@ versions:
       perception attacks in embodied artificial intelligence" (2024), is arguably on-topic and will be lost). Tiny effect by design: the
       broad-AI/ML-with-robotics-as-one-application pattern is NOT fixed by v6 (no consistent lexical cue); see the chat reply for options.
       Compare labeled precision vs v5a (64.7%, n=19) and the count drop.
+  - version: v7
+    search_field: title_abstract
+    pub_classes: [article, preprint, proceeding]
+    kwq: >-
+      ((("embodied AI" OR "embodied artificial intelligence" OR "embodied intelligence" OR "physical AI" OR 
+      "robot learning" OR "robotic foundation model" OR "robot foundation model" OR 
+      "vision language action" OR "cognitive robotics" OR "robotic vision" OR "AI-powered robot" OR 
+      "AI-enabled robot" OR "AI robot" OR "intelligent robot" OR (sim-to-real OR sim2real OR 
+      "embodied vision" OR "VLA model" OR "VLA models" OR "swarm AI" OR "deep learning for robotics" OR 
+      "machine learning for robotics") OR ("robotic imitation learning" OR "robot imitation learning" OR 
+      "robotic reinforcement learning" OR "robot reinforcement learning")) OR ((robot* OR humanoid* OR cobot* OR 
+      "robotics and autonomous systems" OR ("mobile robot*" OR "robotic arm*" OR "robot arm*" OR "legged robot*" OR 
+      "robot manipulator*" OR "autonomous robot*" OR "smart robot*" OR "swarm robot*" OR multi-robot* OR drone* OR 
+      UAV* OR "unmanned aerial vehicle*" OR "autonomous vehicle*" OR "self-driving car*")) AND ("artificial intelligence" OR 
+      "machine learning" OR "deep learning" OR "reinforcement learning" OR "imitation learning" OR "learning from demonstration" OR 
+      "programming by demonstration" OR "behavior cloning" OR "behaviour cloning" OR "large language model" OR "foundation model" OR 
+      "computer vision" OR "vision language model" OR ("deep reinforcement learning" OR VLM OR VLMs OR LLM OR LLMs OR 
+      "convolutional neural network" OR CNN OR "generative AI")))) 
+      NOT 
+      ("robotic process automation" OR RPA OR chatbot* OR "web crawler" OR blockchain* OR cryptocurrenc* OR 
+      copyright* OR robotization OR robotisation OR deepfake* OR "deep fake" OR "deep fakes" OR 
+      ((deepfake* OR "deep fake" OR "deep fakes") AND (detection OR identification)) OR 
+      (oncology OR tumor* OR cancer* OR myocardial OR nutrition OR "machine translation" OR 
+      "tutorial system*" OR "software robot*" OR "trading bot*" OR "web document*") OR ("medical image*" OR "disease diagnosis" OR 
+      "electronic health record*" OR "clinical trial*" OR MRI OR radiology OR "biomedical imaging" OR syndrome) OR 
+      ("crop yield" OR "yield prediction" OR "remote sensing" OR "earth observation" OR "soil moisture" OR "satellite imagery" OR walnut*) OR 
+      ("damage assessment" OR "structural health" OR "remaining useful life" OR "fault diagnosis" OR "crack detection" OR 
+      "predictive maintenance" OR "surface defect*" OR "traffic scenario*")))
+    for_level1: ["Information and Computing Sciences", "Engineering"]
+    for_level2: []
+    notes: >-
+      Took v6 to a different Refine lab to test differences in the queries. RESULT -- it actually got worse 
+      in drift, entropy, and cosine difference though it added about 47k docs from v6
